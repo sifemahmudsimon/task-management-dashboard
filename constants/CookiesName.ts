@@ -1,7 +1,7 @@
-const CookieNames = {
+const CookiesName = {
     TokenNames: {
         AccessToken: 'access-token',
     },
 };
 
-export default CookieNames;
+export default CookiesName;

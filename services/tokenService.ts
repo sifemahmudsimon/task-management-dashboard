@@ -1,26 +1,41 @@
 // services/tokenService.ts
+import { cookies } from 'next/headers'; // SSR
+import Cookies from 'js-cookie';
+import CookiesName from "@/constants/CookiesName";        // Client
+
+/**
+ * to get tokens use
+ * const token = await TokenService.getToken('token-name');
+ */
 export const TokenService = {
-    setToken: (token: string, expiresInSeconds: number) => {
-        const expiry = Date.now() + expiresInSeconds * 1000; // ms
-        localStorage.setItem('access_token', token);
-        localStorage.setItem('token_expiry', expiry.toString());
-    },
-
-    getToken: (): string | null => {
-        const token = localStorage.getItem('access_token');
-        const expiry = localStorage.getItem('token_expiry');
-        if (!token || !expiry) return null;
-
-        if (Date.now() >= Number(expiry)) {
-            // token expired
-            TokenService.removeToken();
-            return null;
+    setToken: (tokenName = CookiesName.TokenNames.AccessToken, token:string, expiresInSeconds:number) => {
+        if (typeof window !== 'undefined') {
+            // client: store in cookie
+            Cookies.set(tokenName, token, {
+                expires: expiresInSeconds ? expiresInSeconds / (24 * 60 * 60) : undefined, // seconds → days
+            });
         }
-        return token;
     },
 
-    removeToken: () => {
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('token_expiry');
+    /**
+     * Use:
+     * const token = await TokenService.getToken();
+     */
+    getToken: async (tokenName: string = CookiesName.TokenNames.AccessToken): Promise<string | null> => {
+        if (typeof window !== 'undefined') {
+            // client
+            return Cookies.get(tokenName) || null;
+        } else {
+            // SSR
+            const cookieStore = await cookies();
+            const token = cookieStore.get(tokenName)?.value ?? null;
+            return token;
+        }
+    },
+
+    removeToken: (tokenName: string = CookiesName.TokenNames.AccessToken) => {
+        if (typeof window !== 'undefined') {
+            Cookies.remove(tokenName);
+        }
     },
 };
